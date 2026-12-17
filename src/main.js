@@ -24,7 +24,8 @@ function makePieceSvg(type, color) {
 }
 let flipped = false, selected = null, legal = [], engine = null, engineReady = false;
 let bestMove = null, autoTimer = null, autoRunning = false, rhythm = 'human';
-let depth = 12, elo = 1500, threads = 1, hash = 64;\nlet panelRequestActive = false;
+let depth = 12, elo = 1500, threads = 1, hash = 64;
+let panelRequestActive = false;
 const engineListeners = new Set();
 let lastFromTo = null;
 
@@ -296,6 +297,83 @@ $('hide-eval').onchange=e=>document.querySelector('.status-line').classList.togg
 $('record-mode').onchange=e=>document.body.classList.toggle('record-mode',e.target.checked);
 $('coordinates').onchange=renderBoard;
 $('minimize').onclick=()=>document.querySelector('.panel').classList.toggle('minimized');
+
+async function updateNativePanel(status, detail) {
+  try { await FloatingPanel.updatePanelResult({status, detail}); }
+  catch (error) { console.warn('Não foi possível atualizar o painel:', error); }
+}
+function panelEngineOption(name, value) {
+  if (engine && engineReady) engine.postMessage('setoption name '+name+' value '+value);
+}
+function analyzeFenFromPanel(fen) {
+  if (!fen) { updateNativePanel('FEN vazia','Cole uma FEN no painel flutuante.'); return; }
+  try { const test = new Chess(); test.load(fen); }
+  catch { updateNativePanel('FEN inválida','Confira os seis campos da FEN e tente novamente.'); return; }
+  if (!engine || !engineReady) { updateNativePanel('Stockfish carregando','Aguarde alguns segundos e tente novamente.'); return; }
+  panelRequestActive = true;
+  let evalText = 'sem avaliação', depthText = String(depth);
+  updateNativePanel('Analisando posição…','Stockfish está calculando a melhor continuação.');
+  const listener = (message) => {
+    const line = String(message);
+    const score = line.match(/score (cp|mate) (-?\d+)/);
+    if (score) evalText = score[1] === 'mate' ? 'Mate '+score[2] : (Number(score[2])/100).toFixed(2);
+    const d = line.match(/\bdepth (\d+)/); if (d) depthText=d[1];
+    const best = line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
+    if (best) {
+      engineListeners.delete(listener); panelRequestActive = false;
+      updateNativePanel('Análise concluída','Melhor lance: '+best[1]+' · Avaliação: '+evalText+' · Profundidade: '+depthText);
+    }
+  };
+  engineListeners.add(listener);
+  engine.postMessage('stop'); engine.postMessage('position fen '+fen); engine.postMessage('go depth '+depth);
+}
+function analyzePgnFromPanel(raw) {
+  if (!raw) { updateNativePanel('PGN vazio','Cole uma partida concluída no campo PGN.'); return; }
+  if (!engine || !engineReady) { updateNativePanel('Stockfish carregando','Aguarde o motor iniciar e tente novamente.'); return; }
+  const replay = new Chess();
+  try { replay.loadPgn(raw); } catch (e) { updateNativePanel('PGN inválido',String(e.message||e)); return; }
+  const moves = replay.history({verbose:true});
+  if (!moves.length) { updateNativePanel('PGN sem lances','O texto não contém movimentos para analisar.'); return; }
+  const source = new Chess(), rows = [];
+  panelRequestActive = true;
+  updateNativePanel('Analisando PGN…','0 de '+moves.length+' lances avaliados.');
+  const next = (i) => {
+    if (i >= moves.length) {
+      panelRequestActive = false;
+      const different = rows.filter(x=>x.best !== x.played).length;
+      const sample = rows.slice(0,8).map(x=>x.n+'. '+x.played+' → '+x.best+' ('+x.eval+')').join(' | ');
+      updateNativePanel('PGN concluído',rows.length+' posições analisadas · '+different+' lances diferem da primeira escolha do motor. '+sample);
+      return;
+    }
+    const fen = source.fen(), played = source.move(moves[i].san);
+    let evalText='—';
+    const listener = (message) => {
+      const line=String(message), score=line.match(/score (cp|mate) (-?\d+)/);
+      if(score) evalText=score[1]==='mate'?'M'+score[2]:(Number(score[2])/100).toFixed(2);
+      const best=line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
+      if(!best)return;
+      engineListeners.delete(listener);
+      rows.push({n:Math.ceil((i+1)/2),played:played.san,best:best[1],eval:evalText});
+      updateNativePanel('Analisando PGN…',(i+1)+' de '+moves.length+' posições concluídas.');
+      next(i+1);
+    };
+    engineListeners.add(listener);
+    engine.postMessage('stop'); engine.postMessage('position fen '+fen); engine.postMessage('go depth '+Math.min(depth,16));
+  };
+  next(0);
+}
+async function registerPanelControls() {
+  try {
+    await FloatingPanel.addListener('panelAnalyzeFen', e => analyzeFenFromPanel(e.value));
+    await FloatingPanel.addListener('panelAnalyzePgn', e => analyzePgnFromPanel(e.value));
+    await FloatingPanel.addListener('panelDepth', e => { depth=Math.max(1,Math.min(24,Number(e.value)||12)); $('depth').value=String(depth); $('depth-value').textContent=String(depth); });
+    await FloatingPanel.addListener('panelElo', e => { elo=Math.max(400,Math.min(2600,Number(e.value)||1500)); $('elo').value=String(elo); $('elo-value').textContent=String(elo); panelEngineOption('UCI_Elo',elo); });
+    await FloatingPanel.addListener('panelHash', e => { hash=Math.max(16,Math.min(256,Number(e.value)||64)); $('hash').value=String(hash); $('hash-value').textContent=String(hash); panelEngineOption('Hash',hash); });
+    await FloatingPanel.addListener('panelApplySettings', () => { panelEngineOption('UCI_LimitStrength','true'); panelEngineOption('UCI_Elo',elo); panelEngineOption('Hash',hash); updateNativePanel('Configurações aplicadas','Profundidade: '+depth+' · Elo aproximado: '+elo+' · Hash: '+hash+' MB.'); });
+  } catch (error) { console.warn('Controles flutuantes indisponíveis:',error); }
+}
+
 renderBoard();
+registerPanelControls();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch(()=>{});
 initEngine();
