@@ -30,6 +30,7 @@
         <nav class="tabs" aria-label="Painel">
           <button class="tab active" data-tab="live">Live</button>
           <button class="tab" data-tab="auto">Auto</button>
+          <button class="tab" data-tab="pgn">PGN</button>
           <button class="tab" data-tab="queue">Queue</button>
           <button class="tab" data-tab="engine">Engine</button>
           <button class="tab" data-tab="views">Views</button>
@@ -53,6 +54,17 @@
           <input id="pace" type="range" min="1" max="5" value="3" />
           <p class="hint">Tempos variáveis simulam pausas de reflexão apenas na reprodução local. Nenhum lance é enviado ao Chess.com.</p>
           <div class="button-grid"><button id="start-auto" class="green">Iniciar reprodução</button><button id="stop-auto" class="secondary">Parar</button></div>
+        </section>
+        <section class="tab-page" id="page-pgn">
+          <h3>ANÁLISE DE PARTIDA · PGN</h3>
+          <label class="field-row" for="pgn-file">Importar arquivo PGN</label>
+          <input id="pgn-file" class="text-input" type="file" accept=".pgn,text/plain" />
+          <label class="field-row" for="pgn-input">Ou cole o PGN</label>
+          <textarea id="pgn-input" class="text-input pgn-input" rows="6" placeholder='[Event "Treino"]&#10;1. e4 e5 2. Nf3 Nc6 ...'></textarea>
+          <div class="button-grid pgn-actions"><button id="analyze-pgn" class="green">Analisar partida</button><button id="stop-pgn" class="secondary">Parar análise</button></div>
+          <div id="pgn-progress" class="pgn-progress">Aguardando uma partida PGN.</div>
+          <div id="pgn-results" class="pgn-results">Os resultados lance a lance aparecerão aqui.</div>
+          <p class="hint">Análise local de partidas importadas ou concluídas. Cada posição é enviada ao Stockfish no próprio aparelho.</p>
         </section>
         <section class="tab-page" id="page-queue">
           <h3>HISTÓRICO & FILA</h3>
