@@ -5,7 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Process;\nimport android.os.PowerManager;
+import android.os.PowerManager;
+import android.os.Process;
 import android.provider.Settings;
 
 import com.getcapacitor.JSObject;
@@ -61,6 +62,52 @@ public class FloatingPanelPlugin extends Plugin {
     public void checkUsageAccess(PluginCall call) {
         JSObject result = new JSObject();
         result.put("granted", hasUsageAccess());
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void checkBackgroundAccess(PluginCall call) {
+        boolean granted = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager power = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+            granted = power != null && power.isIgnoringBatteryOptimizations(getContext().getPackageName());
+        }
+        JSObject result = new JSObject();
+        result.put("granted", granted);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void requestBackgroundAccess(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager power = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+            if (power != null && !power.isIgnoringBatteryOptimizations(getContext().getPackageName())) {
+                Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getContext().getPackageName()));
+                getContext().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                JSObject result = new JSObject();
+                result.put("granted", false);
+                result.put("requested", true);
+                call.resolve(result);
+                return;
+            }
+        }
+        JSObject result = new JSObject();
+        result.put("granted", true);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void openChessCom(PluginCall call) {
+        Intent launch = getContext().getPackageManager().getLaunchIntentForPackage("com.chess");
+        if (launch == null) {
+            call.reject("Chess.com não está instalado.");
+            return;
+        }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(launch);
+        JSObject result = new JSObject();
+        result.put("opened", true);
         call.resolve(result);
     }
 
