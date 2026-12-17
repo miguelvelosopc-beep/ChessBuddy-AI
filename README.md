@@ -26,3 +26,8 @@ O ChessBuddy é um ambiente independente de treino e análise. Não injeta códi
 
 ## Tecnologia
 Vite, chess.js, Stockfish.js, Capacitor e Android Gradle.
+
+
+## Detecção do aplicativo em primeiro plano (Android)
+
+O serviço nativo pode detectar, com autorização explícita de **Acesso ao uso**, quando o pacote Android oficial do Chess.com (`com.chess`) está em primeiro plano. A detecção usa eventos de atividade do Android e informa somente o estado do aplicativo no painel flutuante. Ela não identifica se uma partida começou, não lê o tabuleiro, não captura a tela e não extrai movimentos. A permissão pode ser revogada a qualquer momento nas configurações do Android.
