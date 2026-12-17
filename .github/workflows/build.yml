@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: chessbuddy-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -23,9 +26,22 @@ jobs:
         run: npx cap add android
       - name: Sync Android assets
         run: npx cap sync android
+      - name: Configure Maven Central mirror
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ('android/settings.gradle', 'android/build.gradle'):
+              path = Path(name)
+              if path.exists():
+                  text = path.read_text()
+                  mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
+                  if mirror not in text and 'mavenCentral()' in text:
+                      text = text.replace('mavenCentral()', mirror + '\\n        mavenCentral()')
+                      path.write_text(text)
+          PY
       - name: Build debug APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon --max-workers=2
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
