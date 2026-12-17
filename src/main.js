@@ -1,0 +1,165 @@
+import { Chess } from 'chess.js';
+import Stockfish from 'stockfish';
+import './style.css';
+
+const game = new Chess();
+const $ = (id) => document.getElementById(id);
+const board = $('chessboard');
+const glyphs = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' };
+let flipped = false, selected = null, legal = [], engine = null, engineReady = false;
+let bestMove = null, autoTimer = null, autoRunning = false, rhythm = 'human';
+let depth = 12, elo = 1500, threads = 2, hash = 64;
+let lastFromTo = null;
+
+function renderBoard() {
+  board.innerHTML = '';
+  const files = flipped ? 'hgfedcba' : 'abcdefgh';
+  const ranks = flipped ? '12345678' : '87654321';
+  const matrix = game.board();
+  for (let ri=0; ri<8; ri++) for (let fi=0; fi<8; fi++) {
+    const file = files[fi], rank = ranks[ri], square = file + rank;
+    const piece = game.get(square);
+    const cell = document.createElement('button');
+    cell.className = 'square ' + ((ri+fi)%2 ? 'dark' : 'light');
+    cell.dataset.square = square;
+    if (selected === square) cell.classList.add('selected');
+    if (legal.includes(square)) cell.classList.add('legal');
+    if (lastFromTo?.includes(square)) cell.classList.add('last-move');
+    if (piece) {
+      const key = (piece.color === 'w' ? 'w' : 'b') + piece.type;
+      const span = document.createElement('span');
+      span.className = 'piece ' + (piece.color === 'w' ? 'white-piece' : 'black-piece');
+      span.textContent = glyphs[key];
+      cell.append(span);
+    }
+    if ($('coordinates').checked && ((flipped && ri===7) || (!flipped && ri===7))) {
+      const coord = document.createElement('small'); coord.className='coord'; coord.textContent=file; cell.append(coord);
+    }
+    cell.addEventListener('click', () => onSquare(square));
+    board.append(cell);
+  }
+  $('turn-label').textContent = game.turn() === 'w' ? 'Brancas jogam' : 'Pretas jogam';
+  $('move-count').textContent = game.history().length + ' lances';
+  $('fen-label').textContent = game.isGameOver() ? 'Partida encerrada' : 'Posição de treino';
+  $('move-history').textContent = game.history().length ? game.history().map((m,i)=>((i%2===0?Math.floor(i/2)+1+'. ':'')+m)).join('  ') : 'Os lances desta sessão aparecerão aqui.';
+}
+function onSquare(square) {
+  if (autoRunning) return;
+  if (selected && legal.includes(square)) {
+    try { const move=game.move({from:selected,to:square,promotion:'q'}); lastFromTo=[move.from,move.to]; selected=null; legal=[]; renderBoard(); analyze(); return; } catch {}
+  }
+  const piece=game.get(square);
+  if (piece && piece.color===game.turn()) {
+    selected=square; legal=game.moves({square,verbose:true}).map(m=>m.to);
+  } else { selected=null; legal=[]; }
+  renderBoard();
+}
+function say(text) { $('buddy-line').textContent=text; }
+function setStatus(text, good=true) { $('engine-status').textContent=(good?'● ':'● ')+text; $('engine-status').className=good?'ready':'warning'; }
+
+async function initEngine() {
+  try {
+    const factory = Stockfish.default || Stockfish;
+    engine = await factory();
+    engine.addMessageListener?.(onEngineMessage);
+    if (!engine.addMessageListener) engine.onmessage = (e)=>onEngineMessage(e.data ?? e);
+    engine.postMessage('uci');
+  } catch (err) {
+    setStatus('Engine indisponível — confira a instalação', false);
+    say('O tabuleiro já funciona. O motor precisa ser carregado pelo navegador.');
+    console.error(err);
+  }
+}
+function onEngineMessage(message) {
+  const line=String(message);
+  if (line==='uciok') { engine.postMessage('isready'); return; }
+  if (line==='readyok') {
+    engineReady=true; setStatus('Stockfish pronto'); say('Motor pronto. Manda uma posição interessante!');
+    return;
+  }
+  const depthMatch=line.match(/\bdepth (\d+)/);
+  const scoreMatch=line.match(/score (cp|mate) (-?\d+)/);
+  const pvMatch=line.match(/\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
+  if (depthMatch) $('depth-readout').textContent=depthMatch[1];
+  if (scoreMatch) {
+    const score=scoreMatch[1]==='mate'?'M'+scoreMatch[2]:(Number(scoreMatch[2])/100).toFixed(2);
+    $('eval-readout').textContent=score;
+  }
+  if (pvMatch) $('best-move').textContent=pvMatch[1];
+  const best=line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
+  if (best) { bestMove=best[1]; $('best-move').textContent=bestMove; setStatus('Análise concluída'); }
+}
+function analyze() {
+  if (!engine || !engineReady) { setStatus('Aguardando Stockfish…',false); return; }
+  if (game.isGameOver()) { say('Essa partida terminou. Comece outra para continuar treinando.'); return; }
+  bestMove=null; setStatus('Analisando…');
+  engine.postMessage('stop');
+  engine.postMessage('position fen '+game.fen());
+  engine.postMessage('go depth '+depth);
+}
+function applyBestMove() {
+  if (!bestMove) { say('Ainda não tenho um lance pronto. Primeiro analiso a posição.'); return; }
+  const from=bestMove.slice(0,2), to=bestMove.slice(2,4), promotion=bestMove[4]||'q';
+  try { const m=game.move({from,to,promotion}); lastFromTo=[m.from,m.to]; renderBoard(); analyze(); say('Boa! '+m.san+' é o lance escolhido pelo motor.'); }
+  catch { say('Esse lance não está disponível nesta posição.'); }
+}
+function setTab(name) {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+$('analyze').onclick=analyze;
+$('play-best').onclick=applyBestMove;
+$('flip-board').onclick=()=>{flipped=!flipped;renderBoard();};
+$('new-game').onclick=()=>{stopAuto();game.reset();selected=null;legal=[];lastFromTo=null;renderBoard();$('depth-readout').textContent='—';$('eval-readout').textContent='—';$('best-move').textContent='—';say('Nova partida! Vamos construir uma boa posição.');};
+$('undo').onclick=()=>{game.undo();lastFromTo=null;renderBoard();analyze();};
+$('copy-pgn').onclick=async()=>{await navigator.clipboard.writeText(game.pgn());say('PGN copiado.');};
+$('load-fen').onclick=()=>{try{game.load($('fen-input').value.trim());lastFromTo=null;renderBoard();analyze();say('Posição carregada. Vamos estudá-la.');}catch{say('Essa FEN parece inválida. Confira o texto e tente novamente.');}};
+$('clear-history').onclick=()=>{game.reset();lastFromTo=null;renderBoard();};
+$('depth').oninput=e=>{$('depth-value').textContent=e.target.value;};
+$('elo').oninput=e=>{$('elo-value').textContent=e.target.value;};
+$('threads').onchange=e=>$('threads-value').textContent=e.target.value;
+$('hash').onchange=e=>$('hash-value').textContent=e.target.value;
+$('apply-engine').onclick=()=>{
+  depth=Number($('depth').value);elo=Number($('elo').value);threads=Number($('threads').value);hash=Number($('hash').value);
+  if(engine&&engineReady){engine.postMessage('setoption name Threads value '+threads);engine.postMessage('setoption name Hash value '+hash);engine.postMessage('setoption name UCI_LimitStrength value true');engine.postMessage('setoption name UCI_Elo value '+elo);engine.postMessage('isready');}
+  say('Configurações aplicadas. Elo é apenas uma aproximação de força.');
+};
+document.querySelectorAll('[data-rhythm]').forEach(b=>b.onclick=()=>{rhythm=b.dataset.rhythm;document.querySelectorAll('[data-rhythm]').forEach(x=>x.classList.toggle('active',x===b));});
+$('pace').oninput=e=>{$('pace-value').textContent=['Muito rápido','Rápido','Balanceado','Pensativo','Bem pensativo'][Number(e.target.value)-1];};
+function nextDelay() {
+  const pace=Number($('pace').value);
+  const base=[700,1300,2200,3400,5000][pace-1];
+  if(rhythm==='instant') return 180;
+  if(rhythm==='natural') return base*(0.8+Math.random()*0.5);
+  return base*(0.65+Math.random()*1.1)+(Math.random()<0.18?1800:0);
+}
+function startAuto() {
+  if(autoRunning)return;
+  autoRunning=true;$('auto-state').textContent='ATIVO';$('auto-toggle').textContent='Auto: ON';say('Vou pensar entre os lances. A reprodução acontece só neste tabuleiro.');
+  const tick=()=>{
+    if(!autoRunning||game.isGameOver()){stopAuto();return;}
+    if(!engine||!engineReady){stopAuto();say('Stockfish ainda não está pronto.');return;}
+    engine.postMessage('position fen '+game.fen());
+    engine.postMessage('go depth '+depth);
+    const handler=(message)=>{
+      const m=String(message).match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
+      if(!m)return;
+      engine.removeMessageListener?.(handler);
+      if(!autoRunning)return;
+      const u=m[1];
+      try{const move=game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});lastFromTo=[move.from,move.to];renderBoard();say('Joguei '+move.san+'. Agora vou avaliar a resposta.');autoTimer=setTimeout(tick,nextDelay());}catch{stopAuto();}
+    };
+    engine.addMessageListener?.(handler);
+  };
+  autoTimer=setTimeout(tick,nextDelay());
+}
+function stopAuto(){autoRunning=false;clearTimeout(autoTimer);$('auto-state').textContent='DESLIGADO';$('auto-toggle').textContent='Auto: OFF';}
+$('start-auto').onclick=startAuto;$('stop-auto').onclick=stopAuto;$('auto-toggle').onclick=()=>autoRunning?stopAuto():startAuto();
+$('hide-arrows').onchange=e=>board.classList.toggle('hide-arrows',e.target.checked);
+$('hide-eval').onchange=e=>document.querySelector('.status-line').classList.toggle('clean-hidden',e.target.checked);
+$('record-mode').onchange=e=>document.body.classList.toggle('record-mode',e.target.checked);
+$('coordinates').onchange=renderBoard;
+$('minimize').onclick=()=>document.querySelector('.panel').classList.toggle('minimized');
+renderBoard();
+initEngine();
