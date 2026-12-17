@@ -4,7 +4,23 @@ import './style.css';
 const game = new Chess();
 const $ = (id) => document.getElementById(id);
 const board = $('chessboard');
-const glyphs = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' };
+const pieceShapes = {
+  k: '<path d="M46 10h8v10h10v8H54v9h17l8 10-7 7-6-5H34l-6 5-7-7 8-10h17v-9H36v-8h10z"/><path d="M31 55h38l7 28H24z"/><path d="M19 84h62v8H19z"/>',
+  q: '<path d="M25 38l-10-17 16 8 9-18 10 17 10-17 8 18 17-8-11 19-8 12H33z"/><circle cx="15" cy="18" r="5"/><circle cx="40" cy="9" r="5"/><circle cx="60" cy="9" r="5"/><circle cx="85" cy="18" r="5"/><path d="M31 53h38l7 29H24z"/><path d="M18 84h64v8H18z"/>',
+  r: '<path d="M20 15h15v12h10V15h10v12h10V15h15v29H20z"/><path d="M29 47h42l6 35H23z"/><path d="M17 84h66v8H17z"/>',
+  b: '<path d="M50 9c-17 12-21 25-11 38 3 4 7 7 11 9 4-2 8-5 11-9C71 34 67 21 50 9z"/><path d="M40 29l20 18" fill="none" stroke="currentColor" stroke-width="4"/><path d="M31 57h38l7 25H24z"/><path d="M18 84h64v8H18z"/>',
+  n: '<path d="M24 76c-2-15 1-29 12-39l-4-18 18 7c13-2 23 8 24 22l-5 28z"/><path d="M39 37l-3-13 14 7 8 12-13 1z"/><circle cx="57" cy="37" r="3" fill="#0b111b" stroke="none"/><path d="M28 77h47l7 8H21z"/><path d="M18 87h66v6H18z"/>',
+  p: '<circle cx="50" cy="25" r="14"/><path d="M42 42h16l-2 12 13 27H31l13-27z"/><path d="M22 83h56v9H22z"/>'
+};
+function makePieceSvg(type, color) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 100 100');
+  svg.setAttribute('class','piece-svg');
+  svg.setAttribute('aria-hidden','true');
+  const white = color === 'w';
+  svg.innerHTML = '<g fill="'+(white?'#f4f0e5':'#253246')+'" stroke="'+(white?'#334052':'#090f18')+'" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">'+pieceShapes[type]+'</g>';
+  return svg;
+}
 let flipped = false, selected = null, legal = [], engine = null, engineReady = false;
 let bestMove = null, autoTimer = null, autoRunning = false, rhythm = 'human';
 let depth = 12, elo = 1500, threads = 1, hash = 64;
@@ -26,14 +42,13 @@ function renderBoard() {
     if (legal.includes(square)) cell.classList.add('legal');
     if (lastFromTo?.includes(square)) cell.classList.add('last-move');
     if (piece) {
-      const key = (piece.color === 'w' ? 'w' : 'b') + piece.type;
-      const span = document.createElement('span');
-      span.className = 'piece ' + (piece.color === 'w' ? 'white-piece' : 'black-piece');
-      span.textContent = glyphs[key];
-      cell.append(span);
+      cell.append(makePieceSvg(piece.type, piece.color));
     }
-    if ($('coordinates').checked && ((flipped && ri===7) || (!flipped && ri===7))) {
+    if ($('coordinates').checked && ri===7) {
       const coord = document.createElement('small'); coord.className='coord'; coord.textContent=file; cell.append(coord);
+    }
+    if ($('coordinates').checked && fi===0) {
+      const rankCoord = document.createElement('small'); rankCoord.className='coord rank-coord'; rankCoord.textContent=rank; cell.append(rankCoord);
     }
     cell.addEventListener('click', () => onSquare(square));
     board.append(cell);
@@ -92,7 +107,11 @@ function onEngineMessage(message) {
   const line=String(message);
   if (line==='uciok') { engine.postMessage('isready'); return; }
   if (line==='readyok') {
-    engineReady=true; setStatus('Stockfish pronto'); say('Motor pronto. Manda uma posição interessante!');
+    engineReady=true;
+    engine.postMessage('setoption name Hash value '+hash);
+    engine.postMessage('setoption name UCI_LimitStrength value true');
+    engine.postMessage('setoption name UCI_Elo value '+elo);
+    setStatus('Stockfish pronto'); say('Motor pronto. Manda uma posição interessante!');
     return;
   }
   const depthMatch=line.match(/\bdepth (\d+)/);
