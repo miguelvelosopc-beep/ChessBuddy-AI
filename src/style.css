@@ -10,3 +10,13 @@ button,input,select{font:inherit}button{cursor:pointer;color:#eaf1fb;border:1px 
 /* Peças vetoriais próprias: desenho consistente em Android e navegadores sem depender da fonte instalada. */
 .piece-svg{width:82%;height:82%;z-index:1;overflow:visible;filter:drop-shadow(0 2px 1px #14202b66)}
 .rank-coord{top:2px;bottom:auto;left:auto;right:4px;font-weight:700}
+
+/* PGN import and move-by-move analysis */
+.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pgn-input{min-height:110px;resize:vertical;font-family:ui-monospace,monospace;font-size:11px;line-height:1.5}
+.pgn-actions{grid-template-columns:1fr 1fr}
+.pgn-progress{margin:10px 0;padding:10px;background:#0d1520;border:1px solid #2b394a;border-radius:9px;color:#9fb0c5;font-size:11px}
+.pgn-results{max-height:300px;overflow:auto;border:1px solid #2b394a;border-radius:9px}
+.pgn-row{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 10px;border-bottom:1px solid #273447;font-size:11px}
+.pgn-row span{color:#69b7ff;font-weight:800}
+.pgn-row small{grid-column:1/-1;color:#92a2b8}
