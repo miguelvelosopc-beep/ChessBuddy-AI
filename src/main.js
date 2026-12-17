@@ -24,7 +24,7 @@ function makePieceSvg(type, color) {
 }
 let flipped = false, selected = null, legal = [], engine = null, engineReady = false;
 let bestMove = null, autoTimer = null, autoRunning = false, rhythm = 'human';
-let depth = 12, elo = 1500, threads = 1, hash = 64;
+let depth = 12, elo = 1500, threads = 1, hash = 64;\nlet panelRequestActive = false;
 const engineListeners = new Set();
 let lastFromTo = null;
 
