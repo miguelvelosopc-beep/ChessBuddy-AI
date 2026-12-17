@@ -145,13 +145,9 @@ public class FloatingPanelPlugin extends Plugin {
     @PluginMethod
     public void updateStatus(PluginCall call) {
         String text = call.getString("text", "Pronto para analisar");
-        Intent service = new Intent(getContext(), FloatingPanelService.class);
-        service.setAction(FloatingPanelService.ACTION_UPDATE);
-        service.putExtra(FloatingPanelService.EXTRA_STATUS, text);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) getContext().startForegroundService(service);
-        else getContext().startService(service);
+        boolean updated = FloatingPanelService.updateStatusText(text);
         JSObject result = new JSObject();
-        result.put("updated", true);
+        result.put("updated", updated);
         call.resolve(result);
     }
 }
