@@ -340,7 +340,7 @@ function analyzePgnFromPanel(raw) {
   const next = (i) => {
     if (i >= moves.length) {
       panelRequestActive = false;
-      const different = rows.filter(x=>x.best !== x.played).length;
+      const different = rows.filter(x=>x.best !== x.playedUci).length;
       const sample = rows.slice(0,8).map(x=>x.n+'. '+x.played+' → '+x.best+' ('+x.eval+')').join(' | ');
       updateNativePanel('PGN concluído',rows.length+' posições analisadas · '+different+' lances diferem da primeira escolha do motor. '+sample);
       return;
@@ -353,7 +353,7 @@ function analyzePgnFromPanel(raw) {
       const best=line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
       if(!best)return;
       engineListeners.delete(listener);
-      rows.push({n:Math.ceil((i+1)/2),played:played.san,best:best[1],eval:evalText});
+      rows.push({n:Math.ceil((i+1)/2),played:played.san,playedUci:played.from+played.to+(played.promotion||''),best:best[1],eval:evalText});
       updateNativePanel('Analisando PGN…',(i+1)+' de '+moves.length+' posições concluídas.');
       next(i+1);
     };
