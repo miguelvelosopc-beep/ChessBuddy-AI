@@ -38,6 +38,18 @@ function renderBoard() {
     cell.addEventListener('click', () => onSquare(square));
     board.append(cell);
   }
+  if (bestMove && bestMove.length >= 4) {
+    const col = sq => (flipped ? 'hgfedcba' : 'abcdefgh').indexOf(sq[0]);
+    const row = sq => (flipped ? '12345678' : '87654321').indexOf(sq[1]);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 800 800'); svg.setAttribute('class','move-arrow');
+    svg.innerHTML = '<defs><marker id="buddy-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#ffd34d"/></marker></defs>';
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',String(col(bestMove.slice(0,2))*100+50)); line.setAttribute('y1',String(row(bestMove.slice(0,2))*100+50));
+    line.setAttribute('x2',String(col(bestMove.slice(2,4))*100+50)); line.setAttribute('y2',String(row(bestMove.slice(2,4))*100+50));
+    line.setAttribute('stroke','#ffd34d'); line.setAttribute('stroke-width','15'); line.setAttribute('stroke-linecap','round'); line.setAttribute('marker-end','url(#buddy-arrow)');
+    svg.append(line); board.append(svg);
+  }
   $('turn-label').textContent = game.turn() === 'w' ? 'Brancas jogam' : 'Pretas jogam';
   $('move-count').textContent = game.history().length + ' lances';
   $('fen-label').textContent = game.isGameOver() ? 'Partida encerrada' : 'Posição de treino';
@@ -87,12 +99,12 @@ function onEngineMessage(message) {
   }
   if (pvMatch) $('best-move').textContent=pvMatch[1];
   const best=line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
-  if (best) { bestMove=best[1]; $('best-move').textContent=bestMove; setStatus('Análise concluída'); }
+  if (best) { bestMove=best[1]; $('best-move').textContent=bestMove; renderBoard(); setStatus('Análise concluída'); }
 }
 function analyze() {
   if (!engine || !engineReady) { setStatus('Aguardando Stockfish…',false); return; }
   if (game.isGameOver()) { say('Essa partida terminou. Comece outra para continuar treinando.'); return; }
-  bestMove=null; setStatus('Analisando…');
+  bestMove=null; renderBoard(); setStatus('Analisando…');
   engine.postMessage('stop');
   engine.postMessage('position fen '+game.fen());
   engine.postMessage('go depth '+depth);
