@@ -153,6 +153,56 @@ $('undo').onclick=()=>{game.undo();lastFromTo=null;renderBoard();analyze();};
 $('copy-pgn').onclick=async()=>{await navigator.clipboard.writeText(game.pgn());say('PGN copiado.');};
 $('load-fen').onclick=()=>{try{game.load($('fen-input').value.trim());lastFromTo=null;renderBoard();analyze();say('Posição carregada. Vamos estudá-la.');}catch{say('Essa FEN parece inválida. Confira o texto e tente novamente.');}};
 $('clear-history').onclick=()=>{game.reset();lastFromTo=null;renderBoard();};
+let pgnCancelled = false;
+$('pgn-file').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  $('pgn-input').value = await file.text();
+});
+function analyzePgnGame() {
+  const raw = $('pgn-input').value.trim();
+  if (!raw) { $('pgn-progress').textContent='Cole ou selecione um arquivo PGN primeiro.'; return; }
+  if (!engine || !engineReady) { $('pgn-progress').textContent='Aguardando o Stockfish ficar pronto.'; return; }
+  const replay = new Chess();
+  try { replay.loadPgn(raw); } catch (error) { $('pgn-progress').textContent='PGN inválido: '+error.message; return; }
+  const moves = replay.history({ verbose: true });
+  if (!moves.length) { $('pgn-progress').textContent='O PGN não contém lances para analisar.'; return; }
+  const source = new Chess();
+  const rows = [];
+  pgnCancelled = false;
+  $('pgn-results').innerHTML = '';
+  $('pgn-progress').textContent = 'Preparando '+moves.length+' posições…';
+  const runNext = (index) => {
+    if (pgnCancelled) { $('pgn-progress').textContent='Análise interrompida.'; return; }
+    if (index >= moves.length) {
+      $('pgn-progress').textContent='Concluído: '+rows.length+' posições analisadas.';
+      $('pgn-results').innerHTML = rows.map(r=>'<div class="pgn-row"><b>'+r.number+'. '+r.san+'</b><span>'+r.eval+'</span><small>Melhor resposta: '+r.best+'</small></div>').join('');
+      return;
+    }
+    const move = source.move(moves[index].san);
+    const number = Math.ceil((index+1)/2)+(index%2===1?'…':' .');
+    let evaluation = '—';
+    const listener = (message) => {
+      const line = String(message);
+      const score = line.match(/score (cp|mate) (-?\d+)/);
+      if (score) evaluation = score[1]==='mate' ? 'M'+score[2] : (Number(score[2])/100).toFixed(2);
+      const best = line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
+      if (!best) return;
+      engineListeners.delete(listener);
+      rows.push({number, san:move.san, eval:evaluation, best:best[1]});
+      $('pgn-progress').textContent='Analisando posição '+(index+1)+' de '+moves.length+'…';
+      runNext(index+1);
+    };
+    engineListeners.add(listener);
+    engine.postMessage('stop');
+    engine.postMessage('position fen '+source.fen());
+    engine.postMessage('go depth '+Math.min(depth,18));
+  };
+  runNext(0);
+}
+$('analyze-pgn').onclick=analyzePgnGame;
+$('stop-pgn').onclick=()=>{pgnCancelled=true;if(engine)engine.postMessage('stop');};
+
 $('depth').oninput=e=>{$('depth-value').textContent=e.target.value;};
 $('elo').oninput=e=>{$('elo-value').textContent=e.target.value;};
 $('threads').onchange=e=>$('threads-value').textContent=e.target.value;
