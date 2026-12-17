@@ -1,20 +1,26 @@
 # ChessBuddy AI
 
-Assistente independente de treino e análise de xadrez com interface inspirada nas referências visuais enviadas.
+Treinador independente de xadrez com interface inspirada nas referências visuais fornecidas e motor Stockfish.
 
 ## Recursos
-- Tabuleiro local para treino, FEN e PGN.
-- Stockfish via UCI/WebAssembly.
+- Tabuleiro local interativo, histórico, FEN e PGN.
+- Análise de posição com Stockfish.
 - Profundidade, força aproximada, Threads e Hash configuráveis.
-- Ritmos Instant, Natural e Human AI com tempos variáveis.
-- Reprodução automática exclusivamente no tabuleiro próprio.
-- Aba Views para ocultar setas e avaliações durante gravações do próprio app.
-- Histórico e exportação PGN.
+- Reprodução local com ritmos Instant, Natural e Human AI.
+- Aba Views para limpar o tabuleiro e simplificar a gravação do próprio treinador.
+- Aplicativo web instalável (PWA) e empacotamento Android via Capacitor.
 
-## Executar
-`npm install` e `npm run dev`.
+## Rodar localmente
+```bash
+npm install
+npm run dev
+```
 
-## Limites
-O app não injeta código no Chess.com, não lê partidas em andamento e não envia movimentos ao site. Use-o para treino independente, análise de FEN/PGN e revisão de partidas concluídas.
+## APK automático
+Cada push na branch `main` inicia GitHub Actions. Quando concluir, abra **Actions → Build ChessBuddy AI Android APK → Artifacts** e baixe `ChessBuddy-AI-debug-apk`.
 
-Tecnologias: Vite, chess.js e Stockfish.
+## Escopo e fair play
+O ChessBuddy é um ambiente independente de treino e análise. Não injeta código no Chess.com, não lê jogos ativos do site e não envia movimentos a plataformas online. Use a análise assistida em posições próprias, partidas concluídas ou contra bots em ambiente de treino separado.
+
+## Tecnologia
+Vite, chess.js, Stockfish, Capacitor e Android Gradle.
