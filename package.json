@@ -15,7 +15,8 @@
     "chess.js": "^1.4.0",
     "stockfish": "^19.0.2",
     "@capacitor/core": "^7.4.3",
-    "@capacitor/android": "^7.4.3"
+    "@capacitor/android": "^7.4.3",
+    "@chessbuddy/floating-panel": "file:plugins/floating-panel"
   },
   "devDependencies": {
     "vite": "^6.0.0",
