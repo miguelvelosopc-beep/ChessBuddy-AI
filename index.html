@@ -65,12 +65,12 @@
           <input id="depth" type="range" min="1" max="24" value="12" />
           <label class="range-label">Força aproximada (Elo) <b id="elo-value">1500</b></label>
           <input id="elo" type="range" min="400" max="2600" step="100" value="1500" />
-          <label class="range-label">Threads <b id="threads-value">2</b></label>
-          <select id="threads" class="text-input"><option>1</option><option selected>2</option><option>4</option></select>
+          <label class="range-label">Threads <b id="threads-value">1 · fixo</b></label>
+          <select id="threads" class="text-input" disabled><option selected>1 thread (modo econômico)</option></select>
           <label class="range-label">Hash (MB) <b id="hash-value">64</b></label>
           <select id="hash" class="text-input"><option>16</option><option>32</option><option selected>64</option><option>128</option><option>256</option></select>
           <button id="apply-engine" class="green full">Aplicar configurações</button>
-          <p class="hint">Elo é uma estimativa de força, não uma classificação oficial. O desempenho depende do dispositivo.</p>
+          <p class="hint">Elo é uma estimativa. A edição móvel usa 1 thread para reduzir consumo e manter compatibilidade; Hash pode ser ajustado.</p>
         </section>
         <section class="tab-page" id="page-views">
           <h3>GRAVAÇÃO & VISUAL</h3>
