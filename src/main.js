@@ -141,7 +141,6 @@ function startAuto() {
     if(!autoRunning||game.isGameOver()){stopAuto();return;}
     if(!engine||!engineReady){stopAuto();say('Stockfish ainda não está pronto.');return;}
     engine.postMessage('position fen '+game.fen());
-    engine.postMessage('go depth '+depth);
     const handler=(message)=>{
       const m=String(message).match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
       if(!m)return;
@@ -151,6 +150,7 @@ function startAuto() {
       try{const move=game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});lastFromTo=[move.from,move.to];renderBoard();say('Joguei '+move.san+'. Agora vou avaliar a resposta.');autoTimer=setTimeout(tick,nextDelay());}catch{stopAuto();}
     };
     engine.addMessageListener?.(handler);
+    engine.postMessage('go depth '+depth);
   };
   autoTimer=setTimeout(tick,nextDelay());
 }
@@ -162,4 +162,5 @@ $('record-mode').onchange=e=>document.body.classList.toggle('record-mode',e.targ
 $('coordinates').onchange=renderBoard;
 $('minimize').onclick=()=>document.querySelector('.panel').classList.toggle('minimized');
 renderBoard();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(()=>{});
 initEngine();
