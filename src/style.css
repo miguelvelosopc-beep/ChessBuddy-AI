@@ -20,3 +20,21 @@ button,input,select{font:inherit}button{cursor:pointer;color:#eaf1fb;border:1px 
 .pgn-row{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 10px;border-bottom:1px solid #273447;font-size:11px}
 .pgn-row span{color:#69b7ff;font-weight:800}
 .pgn-row small{grid-column:1/-1;color:#92a2b8}
+
+/* Barra de avaliação e selos de qualidade do ChessBuddy */
+.evaluation-widget{display:flex;align-items:center;gap:10px;margin:12px 0 4px}
+.evaluation-track{height:13px;flex:1;border-radius:20px;overflow:hidden;background:#172131;border:1px solid #40506a;position:relative}
+.evaluation-fill{height:100%;width:50%;background:#f1f3f6;transition:width .25s ease;box-shadow:inset -1px 0 0 #1118}
+.evaluation-caption{display:flex;align-items:center;gap:8px;min-width:94px;justify-content:flex-end}
+.evaluation-caption span{font-size:8px;letter-spacing:1px;color:#8292a8;font-weight:800}
+.evaluation-caption strong{font-size:12px;color:#f4f6fa;min-width:36px;text-align:right}
+.pgn-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.pgn-row .move-quality{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;padding:4px 7px;border-radius:7px;font-size:9px;font-weight:800;letter-spacing:.2px;background:#263449;color:#dce6f4}
+.pgn-row .move-quality.best{background:#174c39;color:#7af0b0}
+.pgn-row .move-quality.excellent{background:#1b4861;color:#8bd8ff}
+.pgn-row .move-quality.good{background:#34465c;color:#d4e0ef}
+.pgn-row .move-quality.inaccuracy{background:#66531f;color:#ffe18a}
+.pgn-row .move-quality.mistake{background:#70401e;color:#ffc18a}
+.pgn-row .move-quality.blunder{background:#702b36;color:#ff9ba7}
+.pgn-row .move-quality.missed{background:#573d72;color:#e1baff}
+.pgn-row .eval-delta{font-size:10px;color:#9aaac0}
