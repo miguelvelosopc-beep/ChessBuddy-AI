@@ -140,7 +140,7 @@ public class FloatingPanelService extends Service {
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
                     startX = params.x; startY = params.y;
                     touchX = event.getRawX(); touchY = event.getRawY();
-                    return false;
+                    return true;
                 }
                 if (event.getAction() == MotionEvent.ACTION_MOVE) {
                     params.x = startX - (int)(event.getRawX() - touchX);
