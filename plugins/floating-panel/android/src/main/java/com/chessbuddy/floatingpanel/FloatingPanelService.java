@@ -37,7 +37,9 @@ public class FloatingPanelService extends Service {
     private TextView statusView;
     private TextView noteView;
     private boolean minimized = false;
-    private String lastResumedPackage = "";
+    private String lastActivityPackage = "";
+    private long lastActivityEventTime = -1L;
+    private boolean lastActivityIsResumed = false;
     private WindowManager.LayoutParams params;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable appWatcher = new Runnable() {
@@ -89,23 +91,23 @@ public class FloatingPanelService extends Service {
         UsageEvents events = manager.queryEvents(now - 60000L, now);
         if (events == null) return;
         UsageEvents.Event event = new UsageEvents.Event();
-        long latestTime = -1L;
-        String latestPackage = "";
-        int latestType = -1;
+        int resumedType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            ? UsageEvents.Event.ACTIVITY_RESUMED
+            : UsageEvents.Event.MOVE_TO_FOREGROUND;
+        int pausedType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            ? UsageEvents.Event.ACTIVITY_PAUSED
+            : UsageEvents.Event.MOVE_TO_BACKGROUND;
         while (events.hasNextEvent()) {
             events.getNextEvent(event);
             int type = event.getEventType();
-            boolean activityEvent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                ? type == UsageEvents.Event.ACTIVITY_RESUMED
-                : type == UsageEvents.Event.MOVE_TO_FOREGROUND;
-            if (activityEvent && event.getTimeStamp() >= latestTime) {
-                latestTime = event.getTimeStamp();
-                latestPackage = event.getPackageName();
-                latestType = type;
+            long eventTime = event.getTimeStamp();
+            if ((type == resumedType || type == pausedType) && eventTime > lastActivityEventTime) {
+                lastActivityEventTime = eventTime;
+                lastActivityPackage = event.getPackageName();
+                lastActivityIsResumed = type == resumedType;
             }
         }
-        if (latestTime >= 0L) lastResumedPackage = latestPackage;
-        boolean chessAppForeground = CHESS_PACKAGE.equals(lastResumedPackage);
+        boolean chessAppForeground = CHESS_PACKAGE.equals(lastActivityPackage) && lastActivityIsResumed;
         if (chessAppForeground) {
             statusView.setText("Chess.com aberto · app em primeiro plano");
             if (noteView != null) noteView.setText("Aplicativo detectado. Nenhuma partida ou jogada é lida.");
