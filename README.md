@@ -1,4 +1,4 @@
-# ChessBuddy AI
+# ChessBuddy AI — versão 1.0.0
 
 Treinador independente de xadrez com interface inspirada nas referências visuais fornecidas e motor Stockfish.
 
@@ -31,3 +31,7 @@ Vite, chess.js, Stockfish.js, Capacitor e Android Gradle.
 ## Detecção do aplicativo em primeiro plano (Android)
 
 O serviço nativo pode detectar, com autorização explícita de **Acesso ao uso**, quando o pacote Android oficial do Chess.com (`com.chess`) está em primeiro plano. A detecção usa eventos de atividade do Android e informa somente o estado do aplicativo no painel flutuante. Ela não identifica se uma partida começou, não lê o tabuleiro, não captura a tela e não extrai movimentos. A permissão pode ser revogada a qualquer momento nas configurações do Android.
+
+## Primeira versão Android (1.0.0)
+
+Esta é a primeira versão de testes distribuída como APK debug. Antes de considerar o app pronto para distribuição pública, é necessário validar a instalação e o funcionamento em aparelhos Android reais, incluindo permissões, painel flutuante e inicialização do Stockfish. O APK debug não é uma versão assinada para publicação na Play Store.
