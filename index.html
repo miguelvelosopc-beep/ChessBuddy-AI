@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101722" />
+  <meta name="description" content="ChessBuddy AI — análise e treino de xadrez com Stockfish." />
+  <title>ChessBuddy AI</title>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">♞</div>
+      <div><strong>ChessBuddy</strong><small>AI CHESS COMPANION</small></div>
+      <span class="connection"><i></i> LOCAL</span>
+    </header>
+    <section class="workspace">
+      <section class="board-column">
+        <div class="board-heading"><div><strong>Tabuleiro de treino</strong><small id="turn-label">Brancas jogam</small></div><button id="flip-board" class="subtle">Virar tabuleiro</button></div>
+        <div id="chessboard" class="chessboard" aria-label="Tabuleiro de xadrez"></div>
+        <div class="board-footer"><span id="fen-label">Posição inicial</span><span id="move-count">0 lances</span></div>
+        <div class="board-actions"><button id="new-game" class="secondary">Nova partida</button><button id="undo" class="secondary">Desfazer</button><button id="copy-pgn" class="secondary">Copiar PGN</button></div>
+      </section>
+      <section class="panel">
+        <div class="panel-title"><div class="knight">♞</div><div><strong>ChessBuddy AI</strong><small>Seu parceiro de análise</small></div><span class="version">SF</span><button id="minimize" class="minimize">−</button></div>
+        <nav class="tabs" aria-label="Painel">
+          <button class="tab active" data-tab="live">Live</button>
+          <button class="tab" data-tab="auto">Auto</button>
+          <button class="tab" data-tab="queue">Queue</button>
+          <button class="tab" data-tab="engine">Engine</button>
+          <button class="tab" data-tab="views">Views</button>
+        </nav>
+        <div class="status-card">
+          <div class="status-line"><span id="engine-status" class="ready">● Preparando</span><span>Depth: <b id="depth-readout">—</b></span><span class="eval">Eval: <b id="eval-readout">—</b></span></div>
+          <div class="best-move">Melhor lance: <strong id="best-move">—</strong></div>
+        </div>
+        <section class="tab-page active" id="page-live">
+          <h3>CONTROLES RÁPIDOS</h3>
+          <div class="button-grid"><button id="analyze" class="green">Analisar posição</button><button id="play-best" class="blue">Aplicar lance</button><button id="auto-toggle" class="green">Auto: OFF</button></div>
+          <div class="field-row"><label for="fen-input">FEN da posição</label><button id="load-fen" class="small-button">Carregar FEN</button></div>
+          <input id="fen-input" class="text-input" placeholder="Cole uma FEN para analisar uma posição" />
+          <p class="hint">Use o tabuleiro para jogar seus próprios lances ou cole uma posição de treino.</p>
+        </section>
+        <section class="tab-page" id="page-auto">
+          <h3>AUTO PLAY · TABULEIRO PRÓPRIO</h3>
+          <div class="standby"><span>● Modo de treino</span><b id="auto-state">DESLIGADO</b></div>
+          <div class="choice-row"><button class="choice active" data-rhythm="human">🧠 Human AI</button><button class="choice" data-rhythm="natural">◷ Natural</button><button class="choice" data-rhythm="instant">⚡ Instant</button></div>
+          <label class="range-label">Ritmo de pensamento <b id="pace-value">Balanceado</b></label>
+          <input id="pace" type="range" min="1" max="5" value="3" />
+          <p class="hint">Tempos variáveis simulam pausas de reflexão apenas na reprodução local. Nenhum lance é enviado ao Chess.com.</p>
+          <div class="button-grid"><button id="start-auto" class="green">Iniciar reprodução</button><button id="stop-auto" class="secondary">Parar</button></div>
+        </section>
+        <section class="tab-page" id="page-queue">
+          <h3>HISTÓRICO & FILA</h3>
+          <div id="move-history" class="history">Os lances desta sessão aparecerão aqui.</div>
+          <button id="clear-history" class="secondary full">Limpar histórico</button>
+        </section>
+        <section class="tab-page" id="page-engine">
+          <h3>STOCKFISH · CONFIGURAÇÕES</h3>
+          <label class="range-label">Profundidade <b id="depth-value">12</b></label>
+          <input id="depth" type="range" min="1" max="24" value="12" />
+          <label class="range-label">Força aproximada (Elo) <b id="elo-value">1500</b></label>
+          <input id="elo" type="range" min="400" max="2600" step="100" value="1500" />
+          <label class="range-label">Threads <b id="threads-value">2</b></label>
+          <select id="threads" class="text-input"><option>1</option><option selected>2</option><option>4</option></select>
+          <label class="range-label">Hash (MB) <b id="hash-value">64</b></label>
+          <select id="hash" class="text-input"><option>16</option><option>32</option><option selected>64</option><option>128</option><option>256</option></select>
+          <button id="apply-engine" class="green full">Aplicar configurações</button>
+          <p class="hint">Elo é uma estimativa de força, não uma classificação oficial. O desempenho depende do dispositivo.</p>
+        </section>
+        <section class="tab-page" id="page-views">
+          <h3>GRAVAÇÃO & VISUAL</h3>
+          <div class="setting"><div><strong>Ocultar setas na gravação</strong><small>Limpa o tabuleiro para capturas de vídeo.</small></div><input id="hide-arrows" type="checkbox" /></div>
+          <div class="setting"><div><strong>Ocultar avaliação</strong><small>Esconde números e telemetria do motor.</small></div><input id="hide-eval" type="checkbox" /></div>
+          <div class="setting"><div><strong>Modo gravação</strong><small>Interface simplificada no tabuleiro local.</small></div><input id="record-mode" type="checkbox" /></div>
+          <div class="setting"><div><strong>Mostrar coordenadas</strong><small>Exibe letras e números do tabuleiro.</small></div><input id="coordinates" type="checkbox" checked /></div>
+          <p class="hint">Essas opções afetam somente o ChessBuddy e o tabuleiro de treino.</p>
+        </section>
+        <div class="buddy-message"><span>✦ CHESSBUDDY</span><p id="buddy-line">Vamos analisar com calma. Cada posição tem uma história.</p></div>
+      </section>
+    </section>
+    <footer>ChessBuddy AI · Projeto independente de treino · Stockfish</footer>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
