@@ -12,7 +12,8 @@
   "dependencies": {
     "chess.js": "^1.4.0",
     "stockfish": "^16.0.0",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/android": "^7.4.3"
   },
   "devDependencies": {
     "vite": "^6.0.0",
