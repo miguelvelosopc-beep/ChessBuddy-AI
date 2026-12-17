@@ -1,15 +1,23 @@
 package com.chessbuddy.floatingpanel;
 
+import android.app.AppOpsManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.Process;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -22,11 +30,21 @@ public class FloatingPanelService extends Service {
     public static final String ACTION_UPDATE = "com.chessbuddy.floatingpanel.UPDATE";
     public static final String EXTRA_STATUS = "status";
     private static final String CHANNEL_ID = "chessbuddy_floating_panel";
+    private static final String CHESS_PACKAGE = "com.chess";
+    private static final long POLL_MS = 1800L;
     private WindowManager windowManager;
     private View panel;
     private TextView statusView;
+    private TextView noteView;
     private boolean minimized = false;
     private WindowManager.LayoutParams params;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable appWatcher = new Runnable() {
+        @Override public void run() {
+            updateForegroundAppStatus();
+            handler.postDelayed(this, POLL_MS);
+        }
+    };
 
     @Override
     public void onCreate() {
@@ -35,6 +53,7 @@ public class FloatingPanelService extends Service {
         startForeground(4107, buildNotification());
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         showPanel();
+        handler.post(appWatcher);
     }
 
     @Override
@@ -46,6 +65,55 @@ public class FloatingPanelService extends Service {
         }
         if (panel == null) showPanel();
         return START_STICKY;
+    }
+
+    private boolean hasUsageAccess() {
+        AppOpsManager appOps = (AppOpsManager) getSystemService(Context.APP_OPS_SERVICE);
+        if (appOps == null) return false;
+        int mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(), getPackageName());
+        return mode == AppOpsManager.MODE_ALLOWED;
+    }
+
+    private void updateForegroundAppStatus() {
+        if (statusView == null) return;
+        if (!hasUsageAccess()) {
+            statusView.setText("Ative Acesso ao uso nas configurações do Android.");
+            if (noteView != null) noteView.setText("Detecção limitada ao nome do app em primeiro plano.");
+            return;
+        }
+        UsageStatsManager manager = (UsageStatsManager) getSystemService(USAGE_STATS_SERVICE);
+        if (manager == null) return;
+        long now = System.currentTimeMillis();
+        UsageEvents events = manager.queryEvents(now - 60000L, now);
+        if (events == null) return;
+        UsageEvents.Event event = new UsageEvents.Event();
+        long latestTime = -1L;
+        String latestPackage = "";
+        int latestType = -1;
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event);
+            int type = event.getEventType();
+            boolean activityEvent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                ? (type == UsageEvents.Event.ACTIVITY_RESUMED || type == UsageEvents.Event.ACTIVITY_PAUSED)
+                : (type == UsageEvents.Event.MOVE_TO_FOREGROUND || type == UsageEvents.Event.MOVE_TO_BACKGROUND);
+            if (activityEvent && event.getTimeStamp() >= latestTime) {
+                latestTime = event.getTimeStamp();
+                latestPackage = event.getPackageName();
+                latestType = type;
+            }
+        }
+        boolean resumed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            ? latestType == UsageEvents.Event.ACTIVITY_RESUMED
+            : latestType == UsageEvents.Event.MOVE_TO_FOREGROUND;
+        boolean chessAppForeground = resumed && CHESS_PACKAGE.equals(latestPackage);
+        if (chessAppForeground) {
+            statusView.setText("Chess.com aberto · app em primeiro plano");
+            if (noteView != null) noteView.setText("Aplicativo detectado. Nenhuma partida ou jogada é lida.");
+        } else {
+            statusView.setText("Aguardando Chess.com…");
+            if (noteView != null) noteView.setText("Detecção de abertura do app ativa.");
+        }
     }
 
     private void createNotificationChannel() {
@@ -66,7 +134,7 @@ public class FloatingPanelService extends Service {
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
         builder.setContentTitle("ChessBuddy AI")
-            .setContentText("Painel flutuante ativo")
+            .setContentText("Detecção de aplicativo e painel flutuante ativos")
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
             .setOngoing(true);
         if (pending != null) builder.setContentIntent(pending);
@@ -104,18 +172,18 @@ public class FloatingPanelService extends Service {
         root.addView(header);
 
         statusView = new TextView(this);
-        statusView.setText("Painel ativo · análise local");
+        statusView.setText("Iniciando detecção…");
         statusView.setTextColor(Color.rgb(140, 220, 175));
         statusView.setTextSize(12);
         statusView.setPadding(2, 10, 2, 4);
         root.addView(statusView);
 
-        TextView note = new TextView(this);
-        note.setText("Use o ChessBuddy para importar FEN/PGN e analisar posições.");
-        note.setTextColor(Color.rgb(190, 202, 218));
-        note.setTextSize(10);
-        note.setPadding(2, 3, 2, 2);
-        root.addView(note);
+        noteView = new TextView(this);
+        noteView.setText("Detecção de abertura do app.");
+        noteView.setTextColor(Color.rgb(190, 202, 218));
+        noteView.setTextSize(10);
+        noteView.setPadding(2, 3, 2, 2);
+        root.addView(noteView);
         panel = root;
 
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
@@ -158,15 +226,11 @@ public class FloatingPanelService extends Service {
         minimized = !minimized;
         if (minimized) {
             statusView.setVisibility(View.GONE);
-            if (panel instanceof LinearLayout && ((LinearLayout) panel).getChildCount() > 2) {
-                ((LinearLayout) panel).getChildAt(2).setVisibility(View.GONE);
-            }
+            if (noteView != null) noteView.setVisibility(View.GONE);
             params.width = dp(210);
         } else {
             statusView.setVisibility(View.VISIBLE);
-            if (panel instanceof LinearLayout && ((LinearLayout) panel).getChildCount() > 2) {
-                ((LinearLayout) panel).getChildAt(2).setVisibility(View.VISIBLE);
-            }
+            if (noteView != null) noteView.setVisibility(View.VISIBLE);
             params.width = dp(270);
         }
         windowManager.updateViewLayout(panel, params);
@@ -178,6 +242,7 @@ public class FloatingPanelService extends Service {
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacks(appWatcher);
         if (panel != null && windowManager != null) {
             try { windowManager.removeView(panel); } catch (Exception ignored) {}
             panel = null;
