@@ -12,7 +12,7 @@ button,input,select{font:inherit}button{cursor:pointer;color:#eaf1fb;border:1px 
 .rank-coord{top:2px;bottom:auto;left:auto;right:4px;font-weight:700}
 
 /* PGN import and move-by-move analysis */
-.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
 .pgn-input{min-height:110px;resize:vertical;font-family:ui-monospace,monospace;font-size:11px;line-height:1.5}
 .pgn-actions{grid-template-columns:1fr 1fr}
 .pgn-progress{margin:10px 0;padding:10px;background:#0d1520;border:1px solid #2b394a;border-radius:9px;color:#9fb0c5;font-size:11px}
