@@ -1,5 +1,4 @@
 import { Chess } from 'chess.js';
-import Stockfish from 'stockfish';
 import './style.css';
 
 const game = new Chess();
