@@ -1,0 +1,13 @@
+{
+  "name": "@chessbuddy/floating-panel",
+  "version": "0.1.0",
+  "description": "Native Android floating panel for ChessBuddy AI",
+  "main": "index.js",
+  "module": "index.js",
+  "types": "definitions.d.ts",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  }
+}
