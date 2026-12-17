@@ -69,7 +69,6 @@ function renderBoard() {
   $('turn-label').textContent = game.turn() === 'w' ? 'Brancas jogam' : 'Pretas jogam';
   $('move-count').textContent = game.history().length + ' lances';
   $('fen-label').textContent = game.isGameOver() ? 'Partida encerrada' : 'Posição de treino';
-  $('move-history').textContent = game.history().length ? game.history().map((m,i)=>((i%2===0?Math.floor(i/2)+1+'. ':'')+m)).join('  ') : 'Os lances desta sessão aparecerão aqui.';
 }
 function onSquare(square) {
   if (autoRunning) return;
@@ -202,7 +201,6 @@ $('new-game').onclick=()=>{stopAuto();game.reset();selected=null;legal=[];lastFr
 $('undo').onclick=()=>{game.undo();lastFromTo=null;renderBoard();analyze();};
 $('copy-pgn').onclick=async()=>{await navigator.clipboard.writeText(game.pgn());say('PGN copiado.');};
 $('load-fen').onclick=()=>{try{game.load($('fen-input').value.trim());lastFromTo=null;renderBoard();analyze();say('Posição carregada. Vamos estudá-la.');}catch{say('Essa FEN parece inválida. Confira o texto e tente novamente.');}};
-$('clear-history').onclick=()=>{game.reset();lastFromTo=null;renderBoard();};
 let pgnCancelled = false;
 $('pgn-file').addEventListener('change', async (event) => {
   const file = event.target.files?.[0];
