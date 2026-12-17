@@ -29,7 +29,7 @@ public class FloatingPanelPlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(getContext())) {
             Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:" + getContext().getPackageName()));
-            getActivity().startActivity(intent);
+            getContext().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             JSObject result = new JSObject();
             result.put("granted", false);
             result.put("requested", true);
@@ -69,7 +69,7 @@ public class FloatingPanelPlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(getContext())) {
             Intent settings = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:" + getContext().getPackageName()));
-            getActivity().startActivity(settings);
+            getContext().startActivity(settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             JSObject result = new JSObject();
             result.put("started", false);
             result.put("permissionRequired", true);
