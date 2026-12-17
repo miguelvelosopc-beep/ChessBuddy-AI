@@ -36,7 +36,7 @@ jobs:
                   text = path.read_text()
                   mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
                   if mirror not in text and 'mavenCentral()' in text:
-                      text = text.replace('mavenCentral()', mirror + '\\n        mavenCentral()')
+                      text = text.replace('mavenCentral()', mirror + chr(10) + '        mavenCentral()')
                       path.write_text(text)
           PY
       - name: Build debug APK
