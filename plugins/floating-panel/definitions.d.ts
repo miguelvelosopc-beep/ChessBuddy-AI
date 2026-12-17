@@ -7,5 +7,7 @@ export interface FloatingPanelPlugin {
   openChessCom(): Promise<{ opened: boolean }>;
   start(): Promise<{ started: boolean; permissionRequired?: boolean }>;
   stop(): Promise<{ stopped: boolean }>;
-  updateStatus(options: { text: string }): Promise<{ updated: boolean }>;\n  updatePanelResult(options: { status: string; detail: string }): Promise<{ updated: boolean }>;\n  addListener(eventName: "panelAnalyzeFen" | "panelAnalyzePgn" | "panelDepth" | "panelElo" | "panelHash" | "panelApplySettings", listenerFunc: (event: { value: string }) => void): Promise<{ remove: () => Promise<void> }>;
+  updateStatus(options: { text: string }): Promise<{ updated: boolean }>;
+  updatePanelResult(options: { status: string; detail: string }): Promise<{ updated: boolean }>;
+  addListener(eventName: "panelAnalyzeFen" | "panelAnalyzePgn" | "panelDepth" | "panelElo" | "panelHash" | "panelApplySettings", listenerFunc: (event: { value: string }) => void): Promise<{ remove: () => Promise<void> }>;
 }
