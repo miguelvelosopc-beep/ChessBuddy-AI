@@ -5,7 +5,7 @@ Treinador independente de xadrez com interface inspirada nas referências visuai
 ## Recursos
 - Tabuleiro local interativo, histórico, FEN e PGN.
 - Análise de posição com Stockfish.
-- Profundidade, força aproximada, Threads e Hash configuráveis.
+- Profundidade, força aproximada e Hash configuráveis; edição móvel usa 1 thread para reduzir consumo.
 - Reprodução local com ritmos Instant, Natural e Human AI.
 - Aba Views para limpar o tabuleiro e simplificar a gravação do próprio treinador.
 - Aplicativo web instalável (PWA) e empacotamento Android via Capacitor.
@@ -23,4 +23,4 @@ Cada push na branch `main` inicia GitHub Actions. Quando concluir, abra **Action
 O ChessBuddy é um ambiente independente de treino e análise. Não injeta código no Chess.com, não lê jogos ativos do site e não envia movimentos a plataformas online. Use a análise assistida em posições próprias, partidas concluídas ou contra bots em ambiente de treino separado.
 
 ## Tecnologia
-Vite, chess.js, Stockfish, Capacitor e Android Gradle.
+Vite, chess.js, Stockfish.js, Capacitor e Android Gradle.
