@@ -148,44 +148,46 @@ public class FloatingPanelService extends Service {
         if (windowManager == null || panel != null) return;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(14, 10, 14, 10);
+        root.setPadding(dp(12), dp(9), dp(12), dp(9));
         root.setBackgroundColor(Color.rgb(18, 26, 38));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
+
         TextView title = new TextView(this);
-        title.setText("♞  CHESSBUDDY AI");
+        title.setText("♞  ChessBuddy AI");
         title.setTextColor(Color.WHITE);
         title.setTextSize(13);
-        title.setPadding(0, 0, 12, 0);
-        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setPadding(0, 0, dp(6), 0);
+        header.addView(title, new LinearLayout.LayoutParams(0, dp(36), 1));
 
-        Button minimize = new Button(this);
-        minimize.setText("—");
-        minimize.setTextSize(12);
-        minimize.setMinWidth(42);
+        TextView minimize = makeHeaderControl("−", "Minimizar painel");
         minimize.setOnClickListener(v -> toggleMinimized());
-        header.addView(minimize);
-        Button close = new Button(this);
-        close.setText("×");
-        close.setTextSize(14);
-        close.setMinWidth(42);
+        LinearLayout.LayoutParams minParams = new LinearLayout.LayoutParams(dp(34), dp(34));
+        minParams.leftMargin = dp(4);
+        header.addView(minimize, minParams);
+
+        TextView close = makeHeaderControl("×", "Fechar painel");
         close.setOnClickListener(v -> stopSelf());
-        header.addView(close);
+        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(dp(34), dp(34));
+        closeParams.leftMargin = dp(4);
+        header.addView(close, closeParams);
         root.addView(header);
 
         statusView = new TextView(this);
         statusView.setText("Iniciando detecção…");
         statusView.setTextColor(Color.rgb(140, 220, 175));
         statusView.setTextSize(12);
-        statusView.setPadding(2, 10, 2, 4);
+        statusView.setPadding(dp(1), dp(9), dp(1), dp(3));
         root.addView(statusView);
 
         noteView = new TextView(this);
         noteView.setText("Detecção de abertura do app.");
         noteView.setTextColor(Color.rgb(190, 202, 218));
         noteView.setTextSize(10);
-        noteView.setPadding(2, 3, 2, 2);
+        noteView.setPadding(dp(1), dp(2), dp(1), dp(1));
         root.addView(noteView);
         panel = root;
 
@@ -193,14 +195,37 @@ public class FloatingPanelService extends Service {
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
         params = new WindowManager.LayoutParams(
-            dp(270), WindowManager.LayoutParams.WRAP_CONTENT, type,
+            panelWidth(), WindowManager.LayoutParams.WRAP_CONTENT, type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.END;
-        params.x = dp(12);
-        params.y = dp(110);
+        params.x = dp(8);
+        params.y = dp(100);
         attachDrag(header);
         windowManager.addView(panel, params);
+    }
+
+    private TextView makeHeaderControl(String label, String description) {
+        TextView control = new TextView(this);
+        control.setText(label);
+        control.setTextColor(Color.WHITE);
+        control.setTextSize(19);
+        control.setGravity(Gravity.CENTER);
+        control.setContentDescription(description);
+        control.setClickable(true);
+        control.setFocusable(true);
+        android.graphics.drawable.GradientDrawable background =
+            new android.graphics.drawable.GradientDrawable();
+        background.setColor(Color.rgb(42, 54, 70));
+        background.setCornerRadius(dp(7));
+        control.setBackground(background);
+        return control;
+    }
+
+    private int panelWidth() {
+        int available = getResources().getDisplayMetrics().widthPixels - dp(24);
+        int preferred = dp(minimized ? 190 : 240);
+        return Math.max(dp(180), Math.min(preferred, available));
     }
 
     private void attachDrag(View handle) {
@@ -230,11 +255,11 @@ public class FloatingPanelService extends Service {
         if (minimized) {
             statusView.setVisibility(View.GONE);
             if (noteView != null) noteView.setVisibility(View.GONE);
-            params.width = dp(210);
+            params.width = panelWidth();
         } else {
             statusView.setVisibility(View.VISIBLE);
             if (noteView != null) noteView.setVisibility(View.VISIBLE);
-            params.width = dp(270);
+            params.width = panelWidth();
         }
         windowManager.updateViewLayout(panel, params);
     }
