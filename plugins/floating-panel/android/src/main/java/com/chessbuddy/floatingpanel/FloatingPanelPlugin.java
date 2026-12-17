@@ -16,7 +16,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "FloatingPanel")
-public class FloatingPanelPlugin extends Plugin {
+public class FloatingPanelPlugin extends Plugin {\n    private static volatile FloatingPanelPlugin activePlugin;\n\n    public static void emitPanelRequest(String event, String value) {\n        FloatingPanelPlugin plugin = activePlugin;\n        if (plugin == null) return;\n        JSObject data = new JSObject();\n        data.put("value", value == null ? "" : value);\n        plugin.notifyListeners(event, data);\n    }
     private boolean hasUsageAccess() {
         AppOpsManager appOps = (AppOpsManager) getContext().getSystemService(Context.APP_OPS_SERVICE);
         if (appOps == null) return false;
@@ -112,7 +112,7 @@ public class FloatingPanelPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void start(PluginCall call) {
+    public void start(PluginCall call) {\n        activePlugin = this;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(getContext())) {
             Intent settings = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:" + getContext().getPackageName()));
