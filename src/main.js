@@ -307,21 +307,41 @@ function panelEngineOption(name, value) {
 }
 function analyzeFenFromPanel(fen) {
   if (!fen) { updateNativePanel('FEN vazia','Cole uma FEN no painel flutuante.'); return; }
-  try { const test = new Chess(); test.load(fen); }
+  const position = new Chess();
+  try { position.load(fen); }
   catch { updateNativePanel('FEN inválida','Confira os seis campos da FEN e tente novamente.'); return; }
   if (!engine || !engineReady) { updateNativePanel('Stockfish carregando','Aguarde alguns segundos e tente novamente.'); return; }
   panelRequestActive = true;
   let evalText = 'sem avaliação', depthText = String(depth);
-  updateNativePanel('Analisando posição…','Stockfish está calculando a melhor continuação.');
+  updateNativePanel('Analisando posição…','Stockfish está calculando o melhor lance. A seta aparecerá no tabuleiro do ChessBuddy.');
   const listener = (message) => {
     const line = String(message);
-    const score = line.match(/score (cp|mate) (-?\d+)/);
+    const score = line.match(/score (cp|mate) (-?\\d+)/);
     if (score) evalText = score[1] === 'mate' ? 'Mate '+score[2] : (Number(score[2])/100).toFixed(2);
-    const d = line.match(/\bdepth (\d+)/); if (d) depthText=d[1];
+    const d = line.match(/\\bdepth (\\d+)/); if (d) depthText=d[1];
     const best = line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
     if (best) {
       engineListeners.delete(listener); panelRequestActive = false;
-      updateNativePanel('Análise concluída','Melhor lance: '+best[1]+' · Avaliação: '+evalText+' · Profundidade: '+depthText);
+      const uci = best[1], from = uci.slice(0,2), to = uci.slice(2,4);
+      const moving = position.get(from);
+      const pieceNames = {p:'peão',n:'cavalo',b:'bispo',r:'torre',q:'dama',k:'rei'};
+      const colorName = moving?.color === 'w' ? 'branco' : 'preto';
+      const pieceName = moving ? pieceNames[moving.type] : 'peça';
+      try {
+        game.load(fen);
+        bestMove = uci;
+        selected = null; legal = []; lastFromTo = null;
+        renderBoard();
+        $('best-move').textContent = uci;
+        $('eval-readout').textContent = evalText;
+        $('depth-readout').textContent = depthText;
+      } catch (error) {
+        console.warn('Não foi possível espelhar a FEN no tabuleiro local:', error);
+      }
+      const promotion = uci.length > 4 ? ' · promoção para '+({q:'dama',r:'torre',b:'bispo',n:'cavalo'}[uci[4]]||uci[4]) : '';
+      const detail = 'SETA: '+from+' → '+to+' · Mover: '+pieceName+' '+colorName+promotion+' · Avaliação: '+evalText+' · Profundidade: '+depthText+'. A seta está desenhada no tabuleiro do ChessBuddy.';
+      updateNativePanel('Melhor lance: '+from+' → '+to,detail);
+      say('Stockfish recomenda '+pieceName+' '+colorName+': '+from+' → '+to+'. A seta está no tabuleiro do ChessBuddy.');
     }
   };
   engineListeners.add(listener);
