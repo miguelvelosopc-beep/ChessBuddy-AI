@@ -37,6 +37,7 @@ public class FloatingPanelService extends Service {
     private TextView statusView;
     private TextView noteView;
     private boolean minimized = false;
+    private String lastResumedPackage = "";
     private WindowManager.LayoutParams params;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable appWatcher = new Runnable() {
@@ -95,18 +96,16 @@ public class FloatingPanelService extends Service {
             events.getNextEvent(event);
             int type = event.getEventType();
             boolean activityEvent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                ? (type == UsageEvents.Event.ACTIVITY_RESUMED || type == UsageEvents.Event.ACTIVITY_PAUSED)
-                : (type == UsageEvents.Event.MOVE_TO_FOREGROUND || type == UsageEvents.Event.MOVE_TO_BACKGROUND);
+                ? type == UsageEvents.Event.ACTIVITY_RESUMED
+                : type == UsageEvents.Event.MOVE_TO_FOREGROUND;
             if (activityEvent && event.getTimeStamp() >= latestTime) {
                 latestTime = event.getTimeStamp();
                 latestPackage = event.getPackageName();
                 latestType = type;
             }
         }
-        boolean resumed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-            ? latestType == UsageEvents.Event.ACTIVITY_RESUMED
-            : latestType == UsageEvents.Event.MOVE_TO_FOREGROUND;
-        boolean chessAppForeground = resumed && CHESS_PACKAGE.equals(latestPackage);
+        if (latestTime >= 0L) lastResumedPackage = latestPackage;
+        boolean chessAppForeground = CHESS_PACKAGE.equals(lastResumedPackage);
         if (chessAppForeground) {
             statusView.setText("Chess.com aberto · app em primeiro plano");
             if (noteView != null) noteView.setText("Aplicativo detectado. Nenhuma partida ou jogada é lida.");
