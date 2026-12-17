@@ -153,6 +153,16 @@ public class FloatingPanelPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void updatePanelResult(PluginCall call) {
+        String status = call.getString("status", "Análise concluída");
+        String detail = call.getString("detail", "");
+        boolean updated = FloatingPanelService.updatePanelText(status, detail);
+        JSObject result = new JSObject();
+        result.put("updated", updated);
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void updateStatus(PluginCall call) {
         String text = call.getString("text", "Pronto para analisar");
         boolean updated = FloatingPanelService.updateStatusText(text);
