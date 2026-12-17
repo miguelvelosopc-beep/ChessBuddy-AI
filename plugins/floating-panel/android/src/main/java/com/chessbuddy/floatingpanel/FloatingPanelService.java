@@ -27,6 +27,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class FloatingPanelService extends Service {
+    private static volatile FloatingPanelService instance;
     public static final String ACTION_UPDATE = "com.chessbuddy.floatingpanel.UPDATE";
     public static final String EXTRA_STATUS = "status";
     private static final String CHANNEL_ID = "chessbuddy_floating_panel";
@@ -52,6 +53,7 @@ public class FloatingPanelService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        instance = this;
         createNotificationChannel();
         startForeground(4107, buildNotification());
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -241,8 +243,18 @@ public class FloatingPanelService extends Service {
         return (int)(value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    public static boolean updateStatusText(String value) {
+        FloatingPanelService current = instance;
+        if (current == null) return false;
+        current.handler.post(() -> {
+            if (current.statusView != null) current.statusView.setText(value);
+        });
+        return true;
+    }
+
     @Override
     public void onDestroy() {
+        instance = null;
         handler.removeCallbacks(appWatcher);
         if (panel != null && windowManager != null) {
             try { windowManager.removeView(panel); } catch (Exception ignored) {}
