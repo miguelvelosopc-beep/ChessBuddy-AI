@@ -8,7 +8,8 @@ const board = $('chessboard');
 const glyphs = { wk:'♔', wq:'♕', wr:'♖', wb:'♗', wn:'♘', wp:'♙', bk:'♚', bq:'♛', br:'♜', bb:'♝', bn:'♞', bp:'♟' };
 let flipped = false, selected = null, legal = [], engine = null, engineReady = false;
 let bestMove = null, autoTimer = null, autoRunning = false, rhythm = 'human';
-let depth = 12, elo = 1500, threads = 2, hash = 64;
+let depth = 12, elo = 1500, threads = 1, hash = 64;
+const engineListeners = new Set();
 let lastFromTo = null;
 
 function renderBoard() {
@@ -71,10 +72,16 @@ function setStatus(text, good=true) { $('engine-status').textContent=(good?'● 
 
 async function initEngine() {
   try {
-    const factory = Stockfish.default || Stockfish;
-    engine = await factory();
-    engine.addMessageListener?.(onEngineMessage);
-    if (!engine.addMessageListener) engine.onmessage = (e)=>onEngineMessage(e.data ?? e);
+    engine = new Worker('/stockfish.js');
+    engine.addEventListener('message', event => {
+      const message = event.data;
+      onEngineMessage(message);
+      for (const listener of [...engineListeners]) listener(message);
+    });
+    engine.addEventListener('error', () => {
+      setStatus('Falha ao carregar Stockfish', false);
+      say('O motor não iniciou. Atualize o app e tente novamente.');
+    });
     engine.postMessage('uci');
   } catch (err) {
     setStatus('Engine indisponível — confira a instalação', false);
@@ -134,7 +141,7 @@ $('threads').onchange=e=>$('threads-value').textContent=e.target.value;
 $('hash').onchange=e=>$('hash-value').textContent=e.target.value;
 $('apply-engine').onclick=()=>{
   depth=Number($('depth').value);elo=Number($('elo').value);threads=Number($('threads').value);hash=Number($('hash').value);
-  if(engine&&engineReady){engine.postMessage('setoption name Threads value '+threads);engine.postMessage('setoption name Hash value '+hash);engine.postMessage('setoption name UCI_LimitStrength value true');engine.postMessage('setoption name UCI_Elo value '+elo);engine.postMessage('isready');}
+  if(engine&&engineReady){/* Lite mobile engine intentionally runs on one thread. */engine.postMessage('setoption name Hash value '+hash);engine.postMessage('setoption name UCI_LimitStrength value true');engine.postMessage('setoption name UCI_Elo value '+elo);engine.postMessage('isready');}
   say('Configurações aplicadas. Elo é apenas uma aproximação de força.');
 };
 document.querySelectorAll('[data-rhythm]').forEach(b=>b.onclick=()=>{rhythm=b.dataset.rhythm;document.querySelectorAll('[data-rhythm]').forEach(x=>x.classList.toggle('active',x===b));});
@@ -156,17 +163,17 @@ function startAuto() {
     const handler=(message)=>{
       const m=String(message).match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
       if(!m)return;
-      engine.removeMessageListener?.(handler);
+      engineListeners.delete(handler);
       if(!autoRunning)return;
       const u=m[1];
       try{const move=game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});lastFromTo=[move.from,move.to];renderBoard();say('Joguei '+move.san+'. Agora vou avaliar a resposta.');autoTimer=setTimeout(tick,nextDelay());}catch{stopAuto();}
     };
-    engine.addMessageListener?.(handler);
+    engineListeners.add(handler);
     engine.postMessage('go depth '+depth);
   };
   autoTimer=setTimeout(tick,nextDelay());
 }
-function stopAuto(){autoRunning=false;clearTimeout(autoTimer);$('auto-state').textContent='DESLIGADO';$('auto-toggle').textContent='Auto: OFF';}
+function stopAuto(){autoRunning=false;clearTimeout(autoTimer);engineListeners.clear();if(engine)engine.postMessage('stop');$('auto-state').textContent='DESLIGADO';$('auto-toggle').textContent='Auto: OFF';}
 $('start-auto').onclick=startAuto;$('stop-auto').onclick=stopAuto;$('auto-toggle').onclick=()=>autoRunning?stopAuto():startAuto();
 $('hide-arrows').onchange=e=>board.classList.toggle('hide-arrows',e.target.checked);
 $('hide-eval').onchange=e=>document.querySelector('.status-line').classList.toggle('clean-hidden',e.target.checked);
