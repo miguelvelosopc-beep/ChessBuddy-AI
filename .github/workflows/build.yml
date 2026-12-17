@@ -26,6 +26,8 @@ jobs:
         run: npx cap add android
       - name: Sync Android assets
         run: npx cap sync android
+      - name: Install ChessBuddy launcher icon
+        run: cp -R android-res/res/. android/app/src/main/res/
       - name: Configure Maven Central mirror
         run: |
           python3 - <<'PY'
