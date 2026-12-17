@@ -168,6 +168,23 @@ async function stopFloatingPanel() {
   try { await FloatingPanel.stop(); say('Painel flutuante fechado.'); }
   catch (error) { say('Não foi possível fechar o painel nesta execução.'); }
 }
+
+$('usage-access').onclick=async()=>{
+  try {
+    const permission=await FloatingPanel.checkUsageAccess();
+    if(permission.granted){
+      say('Acesso ao uso autorizado. Agora ative o painel flutuante para detectar quando o Chess.com estiver em primeiro plano.');
+      setStatus('Detecção de aplicativo autorizada');
+    } else {
+      await FloatingPanel.requestUsageAccess();
+      say('O Android abriu Acesso ao uso. Ative a permissão para ChessBuddy e volte ao aplicativo; depois toque aqui novamente.');
+      setStatus('Aguardando autorização do Android',false);
+    }
+  } catch(error) {
+    say('Não foi possível abrir as configurações de Acesso ao uso.');
+    setStatus('Permissão indisponível',false);
+  }
+};
 $('floating-start').onclick=startFloatingPanel;
 $('floating-stop').onclick=stopFloatingPanel;
 function updateFloatingStatus(text) {
