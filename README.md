@@ -5,6 +5,8 @@ Treinador independente de xadrez com interface inspirada nas referências visuai
 ## Recursos
 - Tabuleiro local interativo, histórico, FEN e PGN.
 - Análise de posição com Stockfish.
+- Importação de PGN e análise sequencial lance a lance.
+- Painel flutuante nativo Android com permissão de sobreposição, arrastar, minimizar e fechar; inicia manualmente pelo app.
 - Profundidade, força aproximada e Hash configuráveis; edição móvel usa 1 thread para reduzir consumo.
 - Reprodução local com ritmos Instant, Natural e Human AI.
 - Aba Views para limpar o tabuleiro e simplificar a gravação do próprio treinador.
