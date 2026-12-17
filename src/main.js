@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { FloatingPanel } from '@chessbuddy/floating-panel';
 import './style.css';
 
 const game = new Chess();
@@ -124,7 +125,7 @@ function onEngineMessage(message) {
   }
   if (pvMatch) $('best-move').textContent=pvMatch[1];
   const best=line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
-  if (best) { bestMove=best[1]; $('best-move').textContent=bestMove; renderBoard(); setStatus('Análise concluída'); }
+  if (best) { bestMove=best[1]; $('best-move').textContent=bestMove; updateFloatingStatus('Melhor lance: '+bestMove); renderBoard(); setStatus('Análise concluída'); }
 }
 function analyze() {
   if (!engine || !engineReady) { setStatus('Aguardando Stockfish…',false); return; }
@@ -146,6 +147,33 @@ function setTab(name) {
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 $('analyze').onclick=analyze;
+async function startFloatingPanel() {
+  try {
+    const result = await FloatingPanel.start();
+    if (result.permissionRequired) {
+      say('Autorize “Exibir sobre outros apps” e toque em Ativar painel novamente.');
+      setStatus('Permissão de sobreposição necessária', false);
+      return;
+    }
+    say('Painel flutuante ativo. Você pode minimizar ou fechar pela própria janela.');
+    setStatus('Painel flutuante ativo');
+    await FloatingPanel.updateStatus({text:'Pronto para analisar posições locais'});
+  } catch (error) {
+    say('O painel nativo não está disponível nesta execução. Instale o APK Android.');
+    setStatus('Recurso Android indisponível', false);
+    console.error(error);
+  }
+}
+async function stopFloatingPanel() {
+  try { await FloatingPanel.stop(); say('Painel flutuante fechado.'); }
+  catch (error) { say('Não foi possível fechar o painel nesta execução.'); }
+}
+$('floating-start').onclick=startFloatingPanel;
+$('floating-stop').onclick=stopFloatingPanel;
+function updateFloatingStatus(text) {
+  FloatingPanel.updateStatus({text}).catch(()=>{});
+}
+
 $('play-best').onclick=applyBestMove;
 $('flip-board').onclick=()=>{flipped=!flipped;renderBoard();};
 $('new-game').onclick=()=>{stopAuto();game.reset();selected=null;legal=[];lastFromTo=null;renderBoard();$('depth-readout').textContent='—';$('eval-readout').textContent='—';$('best-move').textContent='—';say('Nova partida! Vamos construir uma boa posição.');};
