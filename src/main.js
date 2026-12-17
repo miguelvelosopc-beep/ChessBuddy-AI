@@ -71,7 +71,7 @@ function setStatus(text, good=true) { $('engine-status').textContent=(good?'● 
 
 async function initEngine() {
   try {
-    engine = new Worker('/stockfish.js');
+    engine = new Worker(new URL('./stockfish.js', document.baseURI));
     engine.addEventListener('message', event => {
       const message = event.data;
       onEngineMessage(message);
@@ -140,7 +140,7 @@ $('threads').onchange=e=>$('threads-value').textContent=e.target.value;
 $('hash').onchange=e=>$('hash-value').textContent=e.target.value;
 $('apply-engine').onclick=()=>{
   depth=Number($('depth').value);elo=Number($('elo').value);threads=Number($('threads').value);hash=Number($('hash').value);
-  if(engine&&engineReady){/* Lite mobile engine intentionally runs on one thread. */engine.postMessage('setoption name Hash value '+hash);engine.postMessage('setoption name UCI_LimitStrength value true');engine.postMessage('setoption name UCI_Elo value '+elo);engine.postMessage('isready');}
+  if(engine&&engineReady){/* Lite mobile engine intentionally runs on one thread. */engine.postMessage('setoption name Hash value '+hash);engine.postMessage('stop');engine.postMessage('setoption name UCI_LimitStrength value true');engine.postMessage('setoption name UCI_Elo value '+elo);engine.postMessage('isready');}
   say('Configurações aplicadas. Elo é apenas uma aproximação de força.');
 };
 document.querySelectorAll('[data-rhythm]').forEach(b=>b.onclick=()=>{rhythm=b.dataset.rhythm;document.querySelectorAll('[data-rhythm]').forEach(x=>x.classList.toggle('active',x===b));});
@@ -180,5 +180,5 @@ $('record-mode').onchange=e=>document.body.classList.toggle('record-mode',e.targ
 $('coordinates').onchange=renderBoard;
 $('minimize').onclick=()=>document.querySelector('.panel').classList.toggle('minimized');
 renderBoard();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch(()=>{});
 initEngine();
