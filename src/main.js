@@ -130,6 +130,7 @@ function onEngineMessage(message) {
   const pvMatch=line.match(/\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
   if (depthMatch) $('depth-readout').textContent=depthMatch[1];
   if (scoreMatch) {
+    updateEvaluationBar(scoreMatch, game.turn());
     const score=scoreMatch[1]==='mate'?'M'+scoreMatch[2]:(Number(scoreMatch[2])/100).toFixed(2);
     $('eval-readout').textContent=score;
   }
@@ -230,7 +231,7 @@ function analyzePgnGame() {
   for (const move of moves) {
     const beforeFen = source.fen();
     const played = source.move(move);
-    positions.push({beforeFen, afterFen:source.fen(), played, moveNumber:Math.ceil(positions.length/2)+1});
+    positions.push({beforeFen, afterFen:source.fen(), played, moveNumber:Math.floor(positions.length/2)+1});
   }
   const rows = [];
   pgnCancelled = false;
