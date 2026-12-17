@@ -50,7 +50,7 @@ public class FloatingPanelPlugin extends Plugin {
             return;
         }
         Intent intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
-        getActivity().startActivity(intent);
+        getContext().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         JSObject result = new JSObject();
         result.put("granted", false);
         result.put("requested", true);
