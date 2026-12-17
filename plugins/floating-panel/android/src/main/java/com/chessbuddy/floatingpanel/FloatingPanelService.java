@@ -169,8 +169,8 @@ public class FloatingPanelService extends Service {
         contentScroll.addView(content); root.addView(contentScroll,new LinearLayout.LayoutParams(-1,dp(360)));
         panel=root;
         int type=Build.VERSION.SDK_INT>=Build.VERSION_CODES.O?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
-        params=new WindowManager.LayoutParams(panelWidth(),WindowManager.LayoutParams.WRAP_CONTENT,type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
-        params.gravity=Gravity.TOP|Gravity.END; params.x=dp(8); params.y=dp(75); windowManager.addView(panel,params);
+        params=new WindowManager.LayoutParams(panelWidth(),WindowManager.LayoutParams.WRAP_CONTENT,type,WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+        params.gravity=Gravity.TOP|Gravity.END; params.x=dp(8); params.y=dp(75); params.softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE; windowManager.addView(panel,params);
     }
     private SeekBar seek(int min,int max,int value,TextView label,String prefix,String event) {
         SeekBar bar=new SeekBar(this); bar.setMax(max-min); bar.setProgress(value-min);
