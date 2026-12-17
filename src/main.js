@@ -104,6 +104,16 @@ async function initEngine() {
     console.error(err);
   }
 }
+function updateEvaluationBar(score, turn=game.turn()) {
+  if (!score) return;
+  let cp = score[1] === 'mate' ? Math.sign(Number(score[2]) || 1) * 1000 : Number(score[2]);
+  if (turn === 'b') cp = -cp;
+  const whiteShare = 50 + Math.tanh(cp / 350) * 47;
+  const fill = $('evaluation-fill');
+  const label = $('evaluation-label');
+  if (fill) fill.style.width = whiteShare.toFixed(1) + '%';
+  if (label) label.textContent = score[1] === 'mate' ? 'M' + score[2] : (cp / 100).toFixed(2);
+}
 function onEngineMessage(message) {
   const line=String(message);
   if (line==='uciok') { engine.postMessage('isready'); return; }
@@ -216,38 +226,74 @@ function analyzePgnGame() {
   try { replay.loadPgn(raw); } catch (error) { $('pgn-progress').textContent='PGN inválido: '+error.message; return; }
   const moves = replay.history({ verbose: true });
   if (!moves.length) { $('pgn-progress').textContent='O PGN não contém lances para analisar.'; return; }
-  const source = new Chess();
+  const source = new Chess(), positions = [];
+  for (const move of moves) {
+    const beforeFen = source.fen();
+    const played = source.move(move);
+    positions.push({beforeFen, afterFen:source.fen(), played, moveNumber:Math.ceil(positions.length/2)+1});
+  }
   const rows = [];
   pgnCancelled = false;
   $('pgn-results').innerHTML = '';
-  $('pgn-progress').textContent = 'Preparando '+moves.length+' posições…';
-  const runNext = (index) => {
+  $('pgn-progress').textContent = 'Preparando '+positions.length+' lances…';
+  const parseScore = (line) => {
+    const m=line.match(/score (cp|mate) (-?\d+)/);
+    if(!m)return null;
+    const value=m[1]==='mate'?Math.sign(Number(m[2])||1)*1000:Number(m[2]);
+    return value;
+  };
+  const whiteScore = (fen, score) => {
+    const turn=fen.split(/\s+/)[1];
+    return turn==='w'?score:-score;
+  };
+  const classify = (loss, playedBest) => {
+    if (playedBest && loss <= 8) return ['Melhor','best'];
+    if (loss <= 20) return ['Excelente','excellent'];
+    if (loss <= 45) return ['Boa','good'];
+    if (loss <= 90) return ['Imprecisão','inaccuracy'];
+    if (loss <= 180) return ['Erro','mistake'];
+    return ['Bobeira','blunder'];
+  };
+  const runPosition = (index) => {
     if (pgnCancelled) { $('pgn-progress').textContent='Análise interrompida.'; return; }
-    if (index >= moves.length) {
-      $('pgn-progress').textContent='Concluído: '+rows.length+' posições analisadas.';
-      $('pgn-results').innerHTML = rows.map(r=>'<div class="pgn-row"><b>'+r.number+'. '+r.san+'</b><span>'+r.eval+'</span><small>Melhor resposta: '+r.best+'</small></div>').join('');
+    if (index >= positions.length) {
+      const counts=rows.reduce((a,r)=>(a[r.kind]=(a[r.kind]||0)+1,a),{});
+      $('pgn-progress').textContent='Concluído: '+rows.length+' lances avaliados · '+(counts.best||0)+' melhores · '+(counts.blunder||0)+' bobeiras.';
+      $('pgn-results').innerHTML = rows.map(r=>'<div class="pgn-row"><b>'+r.number+' '+r.san+'</b><span>'+r.eval+'</span><div><span class="move-quality '+r.kind+'">'+r.badge+'</span> <span class="eval-delta">perda: '+r.loss.toFixed(2)+'</span></div><small>Melhor: '+r.best+'</small></div>').join('');
       return;
     }
-    const move = source.move(moves[index].san);
-    const number = Math.ceil((index+1)/2)+(index%2===1?'…':' .');
-    let evaluation = '—';
-    const listener = (message) => {
-      const line = String(message);
-      const score = line.match(/score (cp|mate) (-?\d+)/);
-      if (score) evaluation = score[1]==='mate' ? 'M'+score[2] : (Number(score[2])/100).toFixed(2);
-      const best = line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
-      if (!best) return;
+    const p=positions[index], mover=p.played.color;
+    let beforeScore=null, afterScore=null, bestUci='—', phase='before';
+    const listener=(message)=>{
+      const line=String(message);
+      const score=parseScore(line);
+      if(score!==null){if(phase==='before')beforeScore=score;else afterScore=score;}
+      const best=line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/);
+      if(!best)return;
+      if(phase==='before'){
+        bestUci=best[1]; phase='after';
+        engine.postMessage('position fen '+p.afterFen);
+        engine.postMessage('go depth '+Math.min(depth,18));
+        return;
+      }
       engineListeners.delete(listener);
-      rows.push({number, san:move.san, eval:evaluation, best:best[1]});
-      $('pgn-progress').textContent='Analisando posição '+(index+1)+' de '+moves.length+'…';
-      runNext(index+1);
+      const beforeWhite=whiteScore(p.beforeFen,beforeScore??0);
+      const afterWhite=whiteScore(p.afterFen,afterScore??0);
+      const moverSign=mover==='w'?1:-1;
+      const loss=Math.max(0,(beforeWhite-afterWhite)*moverSign/100);
+      const playedUci=p.played.from+p.played.to+(p.played.promotion||'');
+      const [badge,kind]=classify(loss,playedUci===bestUci);
+      rows.push({number:p.moveNumber+(mover==='w'?'.':'…'),san:p.played.san,eval:(afterWhite/100).toFixed(2),best:bestUci,loss,badge,kind});
+      $('pgn-progress').textContent='Analisando lance '+(index+1)+' de '+positions.length+'…';
+      $('pgn-results').innerHTML=rows.map(r=>'<div class="pgn-row"><b>'+r.number+' '+r.san+'</b><span>'+r.eval+'</span><div><span class="move-quality '+r.kind+'">'+r.badge+'</span> <span class="eval-delta">perda: '+r.loss.toFixed(2)+'</span></div><small>Melhor: '+r.best+'</small></div>').join('');
+      runPosition(index+1);
     };
     engineListeners.add(listener);
     engine.postMessage('stop');
-    engine.postMessage('position fen '+source.fen());
+    engine.postMessage('position fen '+p.beforeFen);
     engine.postMessage('go depth '+Math.min(depth,18));
   };
-  runNext(0);
+  runPosition(0);
 }
 $('analyze-pgn').onclick=analyzePgnGame;
 $('stop-pgn').onclick=()=>{pgnCancelled=true;if(engine)engine.postMessage('stop');};
